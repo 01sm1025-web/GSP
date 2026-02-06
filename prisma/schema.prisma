@@ -1,74 +1,77 @@
-// This file contains the schema for the Berlin Auto RFQ system
+// Prisma schema for Berlin Auto RFQ system
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
 
 model RFQ {
-  id            Int        @id @default(autoincrement())
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  userId        Int
-  status        RFQStatus
-  pricing       Pricing?   @relation(fields: [pricingId], references: [id])
-  pricingId     Int?
-  approvals     Approval[]
-  quotations     Quotation[]
-  audits        Audit[]
+  id        Int      @id @default(autoincrement())
+  title     String
+  details   String
+  status    String
+  clientId  Int
+  supplierId Int
+  quotes    Quote[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  user          User        @relation(fields: [userId], references: [id])
+  Client    Client   @relation(fields: [clientId], references: [id])
+  Supplier  Supplier @relation(fields: [supplierId], references: [id])
 }
 
-// Define RFQ Status
-enum RFQStatus {
-  PENDING
-  APPROVED
-  REJECTED
+model Client {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  rfqs      RFQ[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
-model Pricing {
-  id            Int        @id @default(autoincrement())
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
-  rfqId         Int
+model Supplier {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  rfqs      RFQ[]
+  quotes    Quote[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
 
-  rfq           RFQ         @relation(fields: [rfqId], references: [id])
+model Quote {
+  id        Int      @id @default(autoincrement())
+  amount    Float
+  status    String
+  rfqId     Int
+  supplierId Int
+  approvals Approval[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  RFQ      RFQ      @relation(fields: [rfqId], references: [id])
+  Supplier  Supplier @relation(fields: [supplierId], references: [id])
 }
 
 model Approval {
-  id            Int        @id @default(autoincrement())
-  rfqId         Int
-  approvedBy    Int
-  createdAt     DateTime   @default(now())
-  status        ApprovalStatus
+  id        Int      @id @default(autoincrement())
+  status    String
+  quoteId   Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
 
-  rfq           RFQ         @relation(fields: [rfqId], references: [id])
-}
-
-enum ApprovalStatus {
-  PENDING
-  APPROVED
-  REJECTED
-}
-
-model Quotation {
-  id            Int        @id @default(autoincrement())
-  rfqId         Int
-  amount        Float
-  createdAt     DateTime   @default(now())
-
-  rfq           RFQ         @relation(fields: [rfqId], references: [id])
+  Quote     Quote     @relation(fields: [quoteId], references: [id])
 }
 
 model Audit {
-  id            Int        @id @default(autoincrement())
-  createdAt     DateTime   @default(now())
-  action        String
-  rfqId         Int
-
-  rfq           RFQ         @relation(fields: [rfqId], references: [id])
-}
-
-// User model as an example
-model User {
-  id            Int        @id @default(autoincrement())
-  email         String     @unique
-  name          String
-  rfqs          RFQ[]
+  id        Int      @id @default(autoincrement())
+  action    String
+  timestamp DateTime @default(now())
+  userId    Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now())
 }
